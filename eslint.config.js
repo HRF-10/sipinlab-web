@@ -5,6 +5,11 @@ export default [
     js.configs.recommended,
     ...pluginVue.configs['flat/essential'],
     {
+        languageOptions: {
+            globals: {
+                alert: 'readonly',
+            },
+        },
         rules: {
             // Sesuaikan aturan tambahan bila perlu
         },

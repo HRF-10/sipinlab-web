@@ -1,27 +1,55 @@
 <script setup>
+import { computed } from 'vue'
+
 // Props: data yang dikirim dari komponen induk
-defineProps({
+const props = defineProps({
   kode: { type: String, required: true },
   nama: { type: String, required: true },
   tersedia: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
+  kondisi: {
+    type: String,
+    default: 'baik',
+    validator: (value) => ['baik', 'rusak_ringan', 'rusak_berat'].includes(value),
+  },
 })
 
 // Emit: cara komponen anak "memberi tahu" induknya
-const emit = defineEmits(['pinjam'])
+const emit = defineEmits(['pinjam', 'kembali'])
+
+const labelKondisi = computed(() => {
+  const petaLabel = {
+    baik: 'Baik',
+    rusak_ringan: 'Rusak Ringan',
+    rusak_berat: 'Rusak Berat',
+  }
+  return petaLabel[props.kondisi] ?? props.kondisi
+})
 </script>
 
 <template>
   <article class="kartu" :class="{ habis: tersedia === 0 }">
-    <span class="kode">{{ kode }}</span>
+    <div class="header-kartu">
+      <span class="kode">{{ kode }}</span>
+      <span class="badge-kondisi" :class="kondisi">{{ labelKondisi }}</span>
+    </div>
     <h3>{{ nama }}</h3>
     <p>
       Tersedia <strong>{{ tersedia }}</strong> dari {{ total }} unit
     </p>
     <p v-if="tersedia === 0" class="label-habis">Stok habis</p>
-    <button :disabled="tersedia === 0" @click="emit('pinjam', kode)">
-      Pinjam 1 unit
-    </button>
+
+    <div class="aksi">
+      <button :disabled="tersedia === 0" @click="emit('pinjam', kode)">Pinjam 1 unit</button>
+      <button
+        type="button"
+        class="btn-kembali"
+        :disabled="tersedia >= total"
+        @click="emit('kembali', kode)"
+      >
+        Kembalikan 1 unit
+      </button>
+    </div>
   </article>
 </template>
 
@@ -37,9 +65,39 @@ const emit = defineEmits(['pinjam'])
   opacity: 0.6;
 }
 
+.header-kartu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .kode {
   font-size: 12px;
   color: #64748b;
+}
+
+.badge-kondisi {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-kondisi.baik {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-kondisi.rusak_ringan {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-kondisi.rusak_berat {
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 h3 {
@@ -51,14 +109,24 @@ h3 {
   font-weight: 600;
 }
 
-button {
+.aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
+}
+
+button {
   padding: 8px 12px;
   border: 0;
   border-radius: 8px;
   background: #0e7c66;
   color: #fff;
   cursor: pointer;
+}
+
+.btn-kembali {
+  background: #1d4ed8;
 }
 
 button:disabled {
