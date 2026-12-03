@@ -57,6 +57,12 @@ const routes = [
         component: () => import('@/views/peminjaman/PeminjamanFormView.vue'),
         meta: { title: 'Catat Peminjaman' },
       },
+      {
+        path: 'profil',
+        name: 'profil',
+        component: () => import('@/views/ProfilView.vue'),
+        meta: { title: 'Profil' },
+      },
     ],
   },
   {
