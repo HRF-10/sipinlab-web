@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
+import globals from 'globals'
 
 export default [
     js.configs.recommended,
@@ -7,11 +8,10 @@ export default [
     {
         languageOptions: {
             globals: {
+                ...globals.browser,
                 alert: 'readonly',
             },
         },
-        rules: {
-            // Sesuaikan aturan tambahan bila perlu
-        },
+        rules: {},
     },
 ]
