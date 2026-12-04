@@ -1,5 +1,6 @@
-<!-- src/components/base/StatCard.vue -->
 <script setup>
+import AppIcon from './AppIcon.vue'
+
 defineProps({
   label: { type: String, required: true },
   value: { type: [Number, String], default: 0 },
