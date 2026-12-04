@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/base/AppIcon.vue'
 import StatusBadge from '@/components/base/StatusBadge.vue'
 
@@ -12,28 +12,11 @@ defineProps({
 })
 
 const emit = defineEmits(['toggle-menu'])
-const route = useRoute()
+const auth = useAuthStore()
 const router = useRouter()
 
-// Sementara memakai data tetap. Pada Modul 6 diganti data dari store Pinia.
-const user = { name: 'Admin Laboratorium', role: 'admin' }
-
-const breadcrumbs = computed(() => {
-  const items = route.matched
-    .filter((record) => Boolean(record.meta?.title))
-    .map((record) => ({
-      title: record.meta.title,
-      path: record.path || '/',
-    }))
-
-  // Hindari duplikasi jika rute anak kosong ('') memiliki meta.title sama dengan induknya
-  return items.filter(
-    (item, index, arr) =>
-      index === 0 || item.title !== arr[index - 1].title,
-  )
-})
-
-function keluar() {
+async function keluar() {
+  await auth.logout()
   router.push({ name: 'login' })
 }
 </script>
@@ -48,39 +31,16 @@ function keluar() {
       <AppIcon name="menu" />
     </button>
 
-    <div class="heading">
-      <h2 class="title">{{ title }}</h2>
-      <nav v-if="breadcrumbs.length" class="breadcrumb" aria-label="Breadcrumb">
-        <template v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
-          <RouterLink
-            v-if="index < breadcrumbs.length - 1"
-            :to="crumb.path"
-            class="crumb-link"
-          >
-            {{ crumb.title }}
-          </RouterLink>
-          <span v-else class="crumb-current" aria-current="page">
-            {{ crumb.title }}
-          </span>
-          <span
-            v-if="index < breadcrumbs.length - 1"
-            class="crumb-sep"
-            aria-hidden="true"
-          >
-            /
-          </span>
-        </template>
-      </nav>
-    </div>
+    <h2 class="title">{{ title }}</h2>
 
     <div class="user">
       <div class="user-info">
-        <strong>{{ user.name }}</strong>
-        <StatusBadge :value="user.role" />
+        <strong>{{ auth.user?.name }}</strong>
+        <StatusBadge v-if="auth.user" :value="auth.user.role" />
       </div>
 
       <div class="avatar" aria-hidden="true">
-        {{ user.name.charAt(0) }}
+        {{ auth.user?.name?.charAt(0) }}
       </div>
 
       <button class="logout" title="Keluar" @click="keluar">
