@@ -9,6 +9,17 @@ export const useAuthStore = defineStore('auth', () => {
 
     const isLoggedIn = computed(() => Boolean(token.value))
     const isAdmin = computed(() => user.value?.role === 'admin')
+    const inisial = computed(() => {
+        const nama = user.value?.name?.trim()
+        if (!nama) return 'U'
+
+        const bagian = nama.split(/\s+/)
+        if (bagian.length >= 2) {
+            return `${bagian[0][0]}${bagian[1][0]}`.toUpperCase()
+        }
+
+        return nama.slice(0, 2).toUpperCase()
+    })
 
     function parseStoredUser() {
         const raw = localStorage.getItem('sipinlab_user')
@@ -42,5 +53,5 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
-    return { token, user, isLoggedIn, isAdmin, login, logout }
+    return { token, user, isLoggedIn, isAdmin, inisial, login, logout }
 })

@@ -6,6 +6,7 @@ import { galatValidasi, pesanGalat } from '@/utils/errors'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
+import BaseIcon from '@/components/base/AppIcon.vue'
 import logo from '@/assets/logo.svg'
 
 const auth = useAuthStore()
@@ -16,6 +17,7 @@ const form = reactive({
   email: '',
   password: '',
 })
+const tampilkanSandi = ref(false)
 const errors = ref({})
 const pesan = ref(
   route.query.sesi === 'habis'
@@ -73,14 +75,25 @@ async function masuk() {
           required
         />
 
-        <BaseInput
-          v-model="form.password"
-          label="Kata sandi"
-          type="password"
-          placeholder="••••••••"
-          :error="errors.password"
-          required
-        />
+        <div class="password-field">
+          <BaseInput
+            v-model="form.password"
+            label="Kata sandi"
+            :type="tampilkanSandi ? 'text' : 'password'"
+            placeholder="••••••••"
+            :error="errors.password"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-password"
+            :aria-label="tampilkanSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+            :aria-pressed="tampilkanSandi"
+            @click="tampilkanSandi = !tampilkanSandi"
+          >
+            <BaseIcon :name="tampilkanSandi ? 'eyeOff' : 'eye'" :size="18" />
+          </button>
+        </div>
 
         <BaseButton type="submit" :loading="loading" block>Masuk</BaseButton>
 
@@ -148,6 +161,29 @@ async function masuk() {
 
 .login-card > p {
   margin: -8px 0 0;
+}
+
+.password-field {
+  position: relative;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.toggle-password:hover {
+  color: var(--color-text);
 }
 
 .demo {

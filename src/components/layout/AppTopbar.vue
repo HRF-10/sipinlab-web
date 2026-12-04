@@ -40,7 +40,7 @@ async function keluar() {
       </div>
 
       <div class="avatar" aria-hidden="true">
-        {{ auth.user?.name?.charAt(0) }}
+        {{ auth.inisial }}
       </div>
 
       <button class="logout" title="Keluar" @click="keluar">
