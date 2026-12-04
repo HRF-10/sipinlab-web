@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useToastStore } from '@/stores/toast'
 import { createAlat, getAlatById, updateAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
@@ -10,21 +10,71 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
-// "id" dikirim oleh router (props: true). Bila ada → mode ubah, bila tidak →mode tambah.
+// "id" dikirim oleh router (props: true). Bila ada → mode ubah, bila tidak → mode tambah.
 const props = defineProps({ id: { type: String, default: null } })
 const router = useRouter()
 const toast = useToastStore()
+
 const modeUbah = computed(() => Boolean(props.id))
 const form = reactive({
-  kategori_id: '', kode: '', nama: '', merek: '', lokasi: '',
-  jumlah_total: 1, kondisi: 'baik', keterangan: '',
+  kategori_id: '',
+  kode: '',
+  nama: '',
+  merek: '',
+  lokasi: '',
+  jumlah_total: 1,
+  kondisi: 'baik',
+  keterangan: '',
 })
+
 const errors = ref({})
 const galat = ref('')
 const opsiKategori = ref([])
 const menyimpan = ref(false)
 const infoStok = ref('')
+const selesaiSimpan = ref(false)
+
+function buatSnapshot() {
+  return JSON.stringify({
+    kategori_id: String(form.kategori_id ?? ''),
+    kode: form.kode ?? '',
+    nama: form.nama ?? '',
+    merek: form.merek ?? '',
+    lokasi: form.lokasi ?? '',
+    jumlah_total: Number(form.jumlah_total ?? 1),
+    kondisi: form.kondisi ?? 'baik',
+    keterangan: form.keterangan ?? '',
+  })
+}
+
+const snapshotAwal = ref(buatSnapshot())
+const adaPerubahanBelumDisimpan = computed(
+  () => !selesaiSimpan.value && !menyimpan.value && buatSnapshot() !== snapshotAwal.value,
+)
+
+// Penampung rute tujuan ketika pengguna mencoba keluar saat ada perubahan belum disimpan
+const tujuanKeluar = ref(null)
+
+onBeforeRouteLeave((to) => {
+  if (!adaPerubahanBelumDisimpan.value) return true
+  tujuanKeluar.value = to.fullPath
+  return false
+})
+
+function batalKeluar() {
+  tujuanKeluar.value = null
+}
+
+async function lanjutKeluar() {
+  const tujuan = tujuanKeluar.value
+  tujuanKeluar.value = null
+  selesaiSimpan.value = true
+  if (tujuan) {
+    await router.push(tujuan)
+  }
+}
 
 // Validasi sisi klien: cegah kiriman yang jelas salah sebelum ke server
 function validasiKlien() {
@@ -36,14 +86,17 @@ function validasiKlien() {
   errors.value = e
   return Object.keys(e).length === 0
 }
+
 async function simpan() {
   galat.value = ''
   if (!validasiKlien()) return
   menyimpan.value = true
   try {
     const payload = { ...form, jumlah_total: Number(form.jumlah_total) }
-    const hasil = modeUbah.value ? await updateAlat(props.id, payload) :
-      await createAlat(payload)
+    const hasil = modeUbah.value
+      ? await updateAlat(props.id, payload)
+      : await createAlat(payload)
+    selesaiSimpan.value = true
     toast.success(hasil.message)
     router.push({ name: 'alat' })
   } catch (error) {
@@ -54,11 +107,13 @@ async function simpan() {
     menyimpan.value = false
   }
 }
+
 onMounted(async () => {
   try {
     const kategori = await getKategori()
     opsiKategori.value = kategori.map((k) => ({
-      value: k.id, label: k.nama
+      value: k.id,
+      label: k.nama,
     }))
     if (modeUbah.value) {
       const alat = await getAlatById(props.id)
@@ -73,14 +128,15 @@ onMounted(async () => {
         keterangan: alat.keterangan ?? '',
       })
       const dipinjam = alat.jumlah_total - alat.jumlah_tersedia
-      infoStok.value = `${alat.jumlah_tersedia} unit tersedia, ${dipinjam}
-unit sedang dipinjam.`
+      infoStok.value = `${alat.jumlah_tersedia} unit tersedia, ${dipinjam} unit sedang dipinjam.`
     }
+    snapshotAwal.value = buatSnapshot()
   } catch (error) {
     galat.value = pesanGalat(error)
   }
 })
 </script>
+
 <template>
   <div>
     <div class="page-header">
@@ -89,6 +145,7 @@ unit sedang dipinjam.`
         <p>Kolom bertanda * wajib diisi.</p>
       </div>
     </div>
+
     <form class="card form-card" novalidate @submit.prevent="simpan">
       <AlertMessage :message="galat" />
       <div class="form-grid">
@@ -105,13 +162,19 @@ unit sedang dipinjam.`
         <BaseInput v-model="form.keterangan" class="full" label="Keterangan" type="textarea"
           placeholder="Catatan tambahan (opsional)" :error="errors.keterangan" />
       </div>
+
       <div class="form-actions">
         <BaseButton variant="secondary" @click="router.back()">Batal</BaseButton>
         <BaseButton type="submit" :loading="menyimpan">Simpan</BaseButton>
       </div>
     </form>
+
+    <ConfirmDialog :open="Boolean(tujuanKeluar)" title="Perubahan belum disimpan"
+      message="Perubahan pada formulir belum disimpan. Yakin ingin meninggalkan halaman ini?" confirm-text="Tinggalkan"
+      cancel-text="Tetap di halaman" @cancel="batalKeluar" @confirm="lanjutKeluar" />
   </div>
 </template>
+
 <style scoped>
 .form-card {
   max-width: 760px;

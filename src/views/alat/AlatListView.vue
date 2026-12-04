@@ -15,6 +15,7 @@ import StatusBadge from '@/components/base/StatusBadge.vue'
 import PaginationBar from '@/components/base/PaginationBar.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,6 +27,9 @@ const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const opsiKategori = ref([])
 const loading = ref(false)
 const galat = ref('')
+
+const targetHapus = ref(null)
+const menghapus = ref(false)
 
 // Nilai awal dibaca dari query URL agar tetap berlaku setelah muat ulang
 const filter = reactive({
@@ -101,14 +105,27 @@ function gantiHalaman(halaman) {
   muatAlat()
 }
 
-async function hapus(alat) {
-  if (!confirm(`Hapus alat "${alat.nama}"?`)) return
+function mintaHapus(alat) {
+  targetHapus.value = alat
+}
+
+function batalHapus() {
+  if (menghapus.value) return
+  targetHapus.value = null
+}
+
+async function konfirmasiHapus() {
+  if (!targetHapus.value) return
+  menghapus.value = true
   try {
-    const hasil = await deleteAlat(alat.id)
+    const hasil = await deleteAlat(targetHapus.value.id)
     toast.success(hasil.message)
+    targetHapus.value = null
     muatAlat()
   } catch (error) {
     toast.error(pesanGalat(error))
+  } finally {
+    menghapus.value = false
   }
 }
 
@@ -172,10 +189,13 @@ onMounted(() => {
               </td>
               <td>
                 <div class="actions">
+                  <BaseButton variant="ghost" size="sm" @click="router.push(`/alat/${alat.id}`)">
+                    Detail
+                  </BaseButton>
                   <BaseButton variant="secondary" size="sm" @click="router.push(`/alat/${alat.id}/ubah`)">
                     <AppIcon name="edit" :size="16" /> Ubah
                   </BaseButton>
-                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="hapus(alat)">
+                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="mintaHapus(alat)">
                     <AppIcon name="trash" :size="16" /> Hapus
                   </BaseButton>
                 </div>
@@ -190,6 +210,10 @@ onMounted(() => {
 
       <PaginationBar :meta="meta" @change="gantiHalaman" />
     </section>
+
+    <ConfirmDialog :open="Boolean(targetHapus)" title="Hapus alat"
+      :message="targetHapus ? `Hapus alat &quot;${targetHapus.nama}&quot;?` : ''" :loading="menghapus"
+      @cancel="batalHapus" @confirm="konfirmasiHapus" />
   </div>
 </template>
 
