@@ -28,6 +28,110 @@ const filter = reactive({ status: '', search: '', page: 1 })
 const loading = ref(false)
 const galat = ref('')
 const prosesId = ref(null) // id baris yang sedang diproses pengembaliannya
+const mengunduh = ref(false)
+
+function csvCell(value) {
+  const teks = String(value ?? '')
+  return `"${teks.replace(/"/g, '""')}"`
+}
+async function unduhCsv() {
+  mengunduh.value = true
+
+  try {
+    // Menggunakan tab dan pencarian yang sedang aktif
+    const parameter = {
+      status: filter.status,
+      search: filter.search,
+      page: 1,
+      per_page: 100
+    }
+    // Mengambil halaman pertama
+    const pertama = await getPeminjaman(parameter)
+    const seluruhData = [...pertama.data]
+    // Mengambil halaman selanjutnya jika tersedia
+    const halamanTerakhir = Number(
+      pertama.meta?.last_page || 1
+    )
+    for (let halaman = 2; halaman <= halamanTerakhir; halaman++) {
+      const hasil = await getPeminjaman({
+        ...parameter,
+        page: halaman
+      })
+      seluruhData.push(...hasil.data)
+    }
+    const kolom = [
+      'Kode',
+      'Nama Peminjam',
+      'NIM',
+      'Alat',
+      'Jumlah',
+      'Tanggal Pinjam',
+      'Rencana Kembali',
+      'Terlambat (hari)',
+      'Tanggal Dikembalikan',
+      'Status'
+    ]
+    const baris = seluruhData.map(p => [
+      p.kode,
+      p.nama_peminjam,
+      p.nim,
+      p.alat?.nama,
+      p.jumlah,
+      p.tanggal_pinjam,
+      p.tanggal_kembali_rencana,
+      hitungTerlambat(
+        p.tanggal_kembali_rencana,
+        p.status
+      ),
+      p.tanggal_kembali,
+      p.status
+    ])
+    const isi = [kolom, ...baris]
+      .map(row => row.map(csvCell).join(','))
+      .join('\r\n')
+    // BOM agar karakter Indonesia terbaca dengan baik di Excel
+    const blob = new Blob(
+      ['\uFEFF', isi],
+      { type: 'text/csv;charset=utf-8;' }
+    )
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `daftar-peminjaman-${filter.status || 'semua'}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    toast.success(
+      `${seluruhData.length} data berhasil diekspor.`
+    )
+  } catch (error) {
+    toast.error(pesanGalat(error))
+  } finally {
+    mengunduh.value = false
+  }
+}
+function hitungTerlambat(tanggalRencana, status) {
+  // Hanya menghitung peminjaman yang masih berlangsung
+  if (!tanggalRencana || status !== 'dipinjam') {
+    return 0
+  }
+  const [tahun, bulan, hari] = tanggalRencana
+    .slice(0, 10)
+    .split('-')
+    .map(Number)
+  const jatuhTempo = Date.UTC(tahun, bulan - 1, hari)
+  const sekarang = new Date()
+  const hariIni = Date.UTC(
+    sekarang.getFullYear(),
+    sekarang.getMonth(),
+    sekarang.getDate()
+  )
+  const selisih = Math.floor(
+    (hariIni - jatuhTempo) / 86400000
+  )
+  return Math.max(0, selisih)
+}
 async function muat() {
   loading.value = true
   galat.value = ''
@@ -71,6 +175,26 @@ ${p.nama_peminjam}?`)) return
     prosesId.value = null
   }
 }
+function bukaBukti(p) {
+  const query = {
+    kode: p.kode || '',
+    nama: p.nama_peminjam || '',
+    nim: p.nim || '',
+    alat: p.alat?.nama || '',
+    jumlah: String(p.jumlah ?? ''),
+    pinjam: p.tanggal_pinjam || '',
+    rencana: p.tanggal_kembali_rencana || '',
+    kembali: p.tanggal_kembali || '',
+    status: p.status || '',
+    catatan: p.catatan || ''
+  }
+  const url = router.resolve({
+    name: 'peminjaman-bukti',
+    params: { id: p.id },
+    query
+  }).href
+  window.open(url, '_blank')
+}
 onMounted(muat)
 </script>
 <template>
@@ -93,6 +217,10 @@ onMounted(muat)
       </div>
       <div class="toolbar">
         <BaseInput v-model="filter.search" placeholder="Cari kode, nama peminjam, NIM, atau alat…" />
+        <BaseButton variant="secondary" :loading="mengunduh" @click="unduhCsv">
+          <AppIcon name="download" :size="16" />
+          Unduh CSV
+        </BaseButton>
       </div>
       <AlertMessage :message="galat" />
       <div class="table-wrap">
@@ -104,6 +232,7 @@ onMounted(muat)
               <th>Alat</th>
               <th>Tgl pinjam</th>
               <th>Rencana kembali</th>
+              <th>Terlambat (hari)</th>
               <th>Status</th>
               <th class="textright">Aksi</th>
             </tr>
@@ -123,11 +252,21 @@ onMounted(muat)
                 <div v-if="p.tanggal_kembali" class="text-muted">Kembali {{
                   formatTanggal(p.tanggal_kembali) }}</div>
               </td>
+              <td class="nowrap">
+                {{ hitungTerlambat(
+                  p.tanggal_kembali_rencana,
+                p.status
+                ) }}
+              </td>
               <td>
                 <StatusBadge :value="p.terlambat ? 'terlambat' : p.status" />
               </td>
               <td>
                 <div class="actions">
+                  <BaseButton variant="ghost" size="sm" @click="bukaBukti(p)">
+                    <AppIcon name="printer" :size="16" />
+                    Cetak bukti
+                  </BaseButton>
                   <BaseButton v-if="p.status === 'dipinjam'" variant="secondary" size="sm" :loading="prosesId === p.id"
                     @click="kembalikan(p)">
                     <AppIcon name="undo" :size="16" /> Kembalikan
@@ -179,4 +318,11 @@ onMounted(muat)
       padding: 2px 6px;
       border-radius: var(--radius-sm);
     }
+
+.actions {
+  display: flex;
+  justify-content: left;
+  align-items: left;
+  gap: 8px;
+}
 </style>
