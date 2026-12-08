@@ -287,7 +287,7 @@ onMounted(muat)
 .tabs {
   display: flex;
   gap: var(--space-1);
-  border-bottom: 1px solid var(-- color-border);
+  border-bottom: 1px solid var(--color-border);
   margin-bottom: var(--space-4);
   overflow-x: auto;
 }
@@ -304,7 +304,7 @@ onMounted(muat)
   }
   .tab.active {
       color: var(--color-primary);
-      border-bottom-color: var(--colorprimary);
+      border-bottom-color: var(--color-primary);
     }
   
     .memuat {
@@ -314,7 +314,7 @@ onMounted(muat)
     code {
       white-space: nowrap;
       font-size: var(--font-size-xs);
-      background: var(- -color-bg);
+      background: var(--color-bg);
       padding: 2px 6px;
       border-radius: var(--radius-sm);
     }
