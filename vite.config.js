@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
+
 export default defineConfig({
   plugins: [
     vue(),
@@ -24,19 +25,39 @@ export default defineConfig({
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: 'pwa-maskable-512x512.png', sizes: '512x512', type:
-              'image/png', purpose: 'maskable'
+            src: 'pwa-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        shortcuts: [
+          {
+            name: 'Catat Peminjaman',
+            short_name: 'Catat Pinjam',
+            description: 'Buka formulir pencatatan peminjaman alat baru',
+            url: '/peminjaman/tambah',
+            icons: [
+              { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+            ],
           },
         ],
       },
       workbox: {
-        // Semua aset hasil build disimpan di tembolok (precache)
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Rute SPA (/alat, /peminjaman, ...) tetap terbuka saat luring
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            // Permintaan GET ke API: coba jaringan dulu, bila gagal pakai tembolok
+            urlPattern: ({ url, request }) =>
+              url.pathname.endsWith('/api/kategori') && request.method === 'GET',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'sipinlab-api',
+              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: ({ url, request }) =>
               url.pathname.startsWith('/api/') && request.method === 'GET',
             handler: 'NetworkFirst',
@@ -50,8 +71,7 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        // Ubah menjadi true bila ingin mencoba PWA saat "npm run dev"
-        enabled: false,
+        enabled: true,
       },
     }),
   ],
