@@ -1,38 +1,87 @@
-# sipinlab-web
+# SIPINLAB Web
 
-This template should help get you started developing with Vue 3 in Vite.
+SIPINLAB merupakan aplikasi berbasis web untuk mendukung pengelolaan laboratorium, termasuk pengelolaan data pengguna dan perangkat.
 
-## Recommended IDE Setup
+## Demo
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Aplikasi:** https://sipinlab-web-phi.vercel.app/
+- **API:** https://sipinlab-api.onrender.com/api (pengujian infinityfree https://sipinlab-api.wuaze.com/)
 
-## Recommended Browser Setup
+### Akun Uji
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+| Keterangan | Informasi |
+|---|---|
+| Email | admin@sipinlab.test |
+| Password | password |
 
-## Customize configuration
+## Teknologi
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+- Vue 3
+- Vite
+- JavaScript
+- Axios
 
-## Project Setup
+## Persyaratan
 
-```sh
+Pastikan perangkat sudah memiliki:
+- Node.js
+- npm
+- Git
+
+## Cara Menjalankan Proyek
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/HRF-10/sipinlab-web.git
+```
+
+Masuk ke direktori proyek:
+
+```bash
+cd sipinlab-web
+```
+
+### 2. Install Dependencies
+
+```bash
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+### 3. Konfigurasi Environment
 
-```sh
+Buat file `.env` pada direktori utama proyek, kemudian tambahkan:
+
+```env
+VITE_API_URL=https://sipinlab-api.onrender.com/api
+```
+
+### 4. Jalankan Mode Development
+
+```bash
 npm run dev
 ```
 
-### Compile and Minify for Production
+Buka alamat lokal yang ditampilkan oleh Vite pada terminal, biasanya:
 
-```sh
+```text
+http://localhost:5173
+```
+
+### 5. Build untuk Production
+
+```bash
 npm run build
 ```
+
+Hasil build akan tersimpan di direktori `dist`.
+
+### 6. Preview Hasil Build
+
+```bash
+npm run preview
+```
+
+## Konfigurasi Vite
+
+Informasi lebih lanjut mengenai konfigurasi Vite dapat dilihat pada [Vite Configuration Reference](https://vite.dev/config/).
